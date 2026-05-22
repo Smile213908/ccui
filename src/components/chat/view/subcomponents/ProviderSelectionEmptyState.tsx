@@ -11,7 +11,7 @@ import {
   GEMINI_MODELS,
   PROVIDERS,
 } from "../../../../../shared/modelConstants";
-import type { ProjectSession, LLMProvider } from "../../../../types/app";
+import type { CustomModel, ProjectSession, LLMProvider } from "../../../../types/app";
 import { NextTaskBanner } from "../../../task-master";
 import {
   Dialog,
@@ -44,6 +44,10 @@ type ProviderSelectionEmptyStateProps = {
   setCodexModel: (model: string) => void;
   geminiModel: string;
   setGeminiModel: (model: string) => void;
+  customModels: CustomModel[];
+  fetchCustomModels: () => void;
+  selectedCustomModelId: number | null;
+  setSelectedCustomModelId: (id: number | null) => void;
   tasksEnabled: boolean;
   isTaskMasterInstalled: boolean | null;
   onShowAllTasks?: (() => void) | null;
@@ -103,6 +107,10 @@ export default function ProviderSelectionEmptyState({
   setCodexModel,
   geminiModel,
   setGeminiModel,
+  customModels,
+  fetchCustomModels,
+  selectedCustomModelId,
+  setSelectedCustomModelId,
   tasksEnabled,
   isTaskMasterInstalled,
   onShowAllTasks,
@@ -112,10 +120,39 @@ export default function ProviderSelectionEmptyState({
   const { isWindowsServer } = useServerPlatform();
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const visibleProviderGroups = useMemo(
-    () => (isWindowsServer ? PROVIDER_GROUPS.filter((p) => p.id !== "cursor") : PROVIDER_GROUPS),
-    [isWindowsServer],
-  );
+  // Re-fetch custom models from server when the model-selection dialog opens,
+  // so newly created models from Settings show up without a full page reload.
+  useEffect(() => {
+    if (dialogOpen) {
+      fetchCustomModels();
+    }
+  }, [dialogOpen, fetchCustomModels]);
+
+  const visibleProviderGroups = useMemo(() => {
+    const groups = isWindowsServer
+      ? PROVIDER_GROUPS.filter((p) => p.id !== "cursor")
+      : PROVIDER_GROUPS;
+
+    if (customModels.length === 0) return groups;
+
+    return groups.map((group) => {
+      const groupCustomModels = customModels.filter(
+        (m) => m.provider === group.id
+      );
+      if (groupCustomModels.length === 0) return group;
+
+      return {
+        ...group,
+        models: [
+          ...group.models,
+          ...groupCustomModels.map((m) => ({
+            value: `custom-${m.id}`,
+            label: `${m.name} 🔧`,
+          })),
+        ],
+      };
+    });
+  }, [isWindowsServer, customModels]);
 
   useEffect(() => {
     if (isWindowsServer && provider === "cursor") {
@@ -137,15 +174,36 @@ export default function ProviderSelectionEmptyState({
   );
 
   const currentModelLabel = useMemo(() => {
+    if (selectedCustomModelId) {
+      const cm = customModels.find((m) => m.id === selectedCustomModelId);
+      if (cm) return cm.name;
+    }
     const config = getModelConfig(provider);
     const found = config.OPTIONS.find(
       (o: { value: string; label: string }) => o.value === currentModel,
     );
     return found?.label || currentModel;
-  }, [provider, currentModel]);
+  }, [provider, currentModel, selectedCustomModelId, customModels]);
 
   const setModelForProvider = useCallback(
     (providerId: LLMProvider, modelValue: string) => {
+      // Handle custom model selection
+      if (modelValue.startsWith('custom-')) {
+        const id = parseInt(modelValue.slice(7), 10);
+        setSelectedCustomModelId(id);
+        localStorage.setItem('custom-model-id', String(id));
+        // Clear any built-in model selection
+        localStorage.setItem('claude-model', '');
+        localStorage.setItem('codex-model', '');
+        localStorage.setItem('gemini-model', '');
+        localStorage.setItem('cursor-model', '');
+        return;
+      }
+
+      // Clear custom model selection when switching to built-in
+      setSelectedCustomModelId(null);
+      localStorage.removeItem('custom-model-id');
+
       if (providerId === "claude") {
         setClaudeModel(modelValue);
         localStorage.setItem("claude-model", modelValue);
@@ -160,7 +218,7 @@ export default function ProviderSelectionEmptyState({
         localStorage.setItem("cursor-model", modelValue);
       }
     },
-    [setClaudeModel, setCursorModel, setCodexModel, setGeminiModel],
+    [setClaudeModel, setCursorModel, setCodexModel, setGeminiModel, setSelectedCustomModelId],
   );
 
   const handleModelSelect = useCallback(
@@ -250,7 +308,10 @@ export default function ProviderSelectionEmptyState({
                       }
                     >
                       {group.models.map((model) => {
-                        const isSelected = provider === group.id && currentModel === model.value;
+                        const isCustom = model.value.startsWith('custom-');
+                        const isSelected = isCustom
+                          ? provider === group.id && selectedCustomModelId === parseInt(model.value.slice(7), 10)
+                          : provider === group.id && currentModel === model.value && !selectedCustomModelId;
                         return (
                           <CommandItem
                             key={`${group.id}-${model.value}`}

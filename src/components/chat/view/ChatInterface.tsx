@@ -72,6 +72,11 @@ function ChatInterface({
     setCodexModel,
     geminiModel,
     setGeminiModel,
+    customModels,
+    setCustomModels,
+    fetchCustomModels,
+    selectedCustomModelId,
+    setSelectedCustomModelId,
     permissionMode,
     pendingPermissionRequests,
     setPendingPermissionRequests,
@@ -182,6 +187,7 @@ function ChatInterface({
     claudeModel,
     codexModel,
     geminiModel,
+    selectedCustomModelId,
     isLoading,
     canAbortSession,
     tokenBudget,
@@ -318,6 +324,10 @@ function ChatInterface({
           setCodexModel={setCodexModel}
           geminiModel={geminiModel}
           setGeminiModel={setGeminiModel}
+          customModels={customModels}
+          fetchCustomModels={fetchCustomModels}
+          selectedCustomModelId={selectedCustomModelId}
+          setSelectedCustomModelId={setSelectedCustomModelId}
           tasksEnabled={tasksEnabled}
           isTaskMasterInstalled={isTaskMasterInstalled}
           onShowAllTasks={onShowAllTasks}

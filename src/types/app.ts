@@ -1,5 +1,15 @@
 export type LLMProvider = 'claude' | 'cursor' | 'codex' | 'gemini';
 
+export interface CustomModel {
+  id: number;
+  name: string;
+  provider: string;
+  effortLevel: string | null;
+  includeCoAuthoredBy: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type AppTab = 'chat' | 'files' | 'shell' | 'git' | 'tasks' | 'preview' | `plugin:${string}`;
 
 export interface ProjectSession {

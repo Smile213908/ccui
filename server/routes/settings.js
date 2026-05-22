@@ -1,5 +1,5 @@
 import express from 'express';
-import { apiKeysDb, credentialsDb, notificationPreferencesDb, pushSubscriptionsDb } from '../modules/database/index.js';
+import { apiKeysDb, credentialsDb, customModelsDb, notificationPreferencesDb, pushSubscriptionsDb } from '../modules/database/index.js';
 import { getPublicKey } from '../services/vapid-keys.js';
 import { createNotificationEvent, notifyUserIfEnabled } from '../services/notification-orchestrator.js';
 
@@ -280,6 +280,96 @@ router.get('/server-env', async (req, res) => {
   } catch (error) {
     console.error('Error reading server environment:', error);
     res.status(500).json({ error: 'Failed to read server environment' });
+  }
+});
+
+// ===============================
+// Custom Models Management
+// ===============================
+
+// Get all custom models for the authenticated user (without env vars)
+router.get('/custom-models', async (req, res) => {
+  try {
+    const models = customModelsDb.getCustomModels(req.user.id);
+    res.json({ customModels: models });
+  } catch (error) {
+    console.error('Error fetching custom models:', error);
+    res.status(500).json({ error: 'Failed to fetch custom models' });
+  }
+});
+
+// Create a new custom model
+router.post('/custom-models', async (req, res) => {
+  try {
+    const { name, provider, effortLevel, includeCoAuthoredBy, env } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Model name is required' });
+    }
+    if (!provider || !['claude', 'codex', 'cursor', 'gemini'].includes(provider)) {
+      return res.status(400).json({ error: 'Provider must be one of: claude, codex, cursor, gemini' });
+    }
+
+    const model = customModelsDb.createCustomModel(
+      req.user.id,
+      name.trim(),
+      provider,
+      effortLevel || null,
+      !!includeCoAuthoredBy,
+      env || {}
+    );
+
+    res.json({ success: true, customModel: model });
+  } catch (error) {
+    console.error('Error creating custom model:', error);
+    res.status(500).json({ error: 'Failed to create custom model' });
+  }
+});
+
+// Update a custom model
+router.put('/custom-models/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, provider, effortLevel, includeCoAuthoredBy, env } = req.body;
+
+    if (provider && !['claude', 'codex', 'cursor', 'gemini'].includes(provider)) {
+      return res.status(400).json({ error: 'Provider must be one of: claude, codex, cursor, gemini' });
+    }
+
+    const updates = {};
+    if (name !== undefined) updates.name = name.trim();
+    if (provider !== undefined) updates.provider = provider;
+    if (effortLevel !== undefined) updates.effortLevel = effortLevel || null;
+    if (includeCoAuthoredBy !== undefined) updates.includeCoAuthoredBy = !!includeCoAuthoredBy;
+    if (env !== undefined) updates.env = env;
+
+    const success = customModelsDb.updateCustomModel(req.user.id, parseInt(id), updates);
+
+    if (success) {
+      res.json({ success: true });
+    } else {
+      res.status(404).json({ error: 'Custom model not found' });
+    }
+  } catch (error) {
+    console.error('Error updating custom model:', error);
+    res.status(500).json({ error: 'Failed to update custom model' });
+  }
+});
+
+// Delete a custom model
+router.delete('/custom-models/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const success = customModelsDb.deleteCustomModel(req.user.id, parseInt(id));
+
+    if (success) {
+      res.json({ success: true });
+    } else {
+      res.status(404).json({ error: 'Custom model not found' });
+    }
+  } catch (error) {
+    console.error('Error deleting custom model:', error);
+    res.status(500).json({ error: 'Failed to delete custom model' });
   }
 });
 

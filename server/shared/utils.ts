@@ -112,7 +112,7 @@ export const WORKSPACES_ROOT = process.env.WORKSPACES_ROOT || os.homedir();
  * The validation helper blocks these values directly and also blocks paths
  * nested under them (with explicit allow-list exceptions where necessary).
  */
-export const FORBIDDEN_WORKSPACE_PATHS = [
+const FORBIDDEN_WORKSPACE_PATHS = [
   // Unix
   '/',
   '/etc',

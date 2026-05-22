@@ -111,6 +111,21 @@ CREATE TABLE IF NOT EXISTS app_config (
 );
 `;
 
+export const CUSTOM_MODELS_TABLE_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS custom_models (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    effort_level TEXT DEFAULT NULL,
+    include_co_authored_by INTEGER DEFAULT 0,
+    env_vars_json TEXT NOT NULL DEFAULT '{}',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+`;
+
 export const INIT_SCHEMA_SQL = `
 -- Initialize authentication database
 PRAGMA foreign_keys = ON;
@@ -150,4 +165,7 @@ CREATE INDEX IF NOT EXISTS idx_session_ids_lookup ON sessions(session_id);
 ${LAST_SCANNED_AT_SQL}
 
 ${APP_CONFIG_TABLE_SCHEMA_SQL}
+
+${CUSTOM_MODELS_TABLE_SCHEMA_SQL}
+CREATE INDEX IF NOT EXISTS idx_custom_models_user_id ON custom_models(user_id);
 `;

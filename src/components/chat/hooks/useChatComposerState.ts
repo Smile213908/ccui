@@ -42,6 +42,7 @@ interface UseChatComposerStateArgs {
   claudeModel: string;
   codexModel: string;
   geminiModel: string;
+  selectedCustomModelId: number | null;
   isLoading: boolean;
   canAbortSession: boolean;
   tokenBudget: Record<string, unknown> | null;
@@ -111,6 +112,7 @@ export function useChatComposerState({
   claudeModel,
   codexModel,
   geminiModel,
+  selectedCustomModelId,
   isLoading,
   canAbortSession,
   tokenBudget,
@@ -608,6 +610,7 @@ export function useChatComposerState({
             sessionId: effectiveSessionId,
             resume: Boolean(effectiveSessionId),
             model: cursorModel,
+            customModelId: selectedCustomModelId,
             skipPermissions: toolsSettings?.skipPermissions || false,
             sessionSummary,
             toolsSettings,
@@ -624,6 +627,7 @@ export function useChatComposerState({
             sessionId: effectiveSessionId,
             resume: Boolean(effectiveSessionId),
             model: codexModel,
+            customModelId: selectedCustomModelId,
             sessionSummary,
             permissionMode: permissionMode === 'plan' ? 'default' : permissionMode,
           },
@@ -639,6 +643,7 @@ export function useChatComposerState({
             sessionId: effectiveSessionId,
             resume: Boolean(effectiveSessionId),
             model: geminiModel,
+            customModelId: selectedCustomModelId,
             sessionSummary,
             permissionMode,
             toolsSettings,
@@ -656,6 +661,7 @@ export function useChatComposerState({
             toolsSettings,
             permissionMode,
             model: claudeModel,
+            customModelId: selectedCustomModelId,
             sessionSummary,
             images: uploadedImages,
           },

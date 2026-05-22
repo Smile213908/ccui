@@ -18,6 +18,7 @@ import { notifyRunFailed, notifyRunStopped } from './services/notification-orche
 import { sessionsService } from './modules/providers/services/sessions.service.js';
 import { providerAuthService } from './modules/providers/services/provider-auth.service.js';
 import { createNormalizedMessage } from './shared/utils.js';
+import { resolveCustomModelEnv } from './shared/custom-model-env.js';
 
 // Track active sessions
 const activeCodexSessions = new Map();
@@ -213,6 +214,17 @@ export async function queryCodex(command, options = {}, ws) {
   const abortController = new AbortController();
 
   try {
+    // Merge custom model env vars before SDK init (reads env at construction time)
+    const customModelId = options.customModelId;
+    const savedEnv = {};
+    if (customModelId) {
+      const customEnv = resolveCustomModelEnv(customModelId);
+      for (const key of Object.keys(customEnv)) {
+        savedEnv[key] = process.env[key];
+        process.env[key] = customEnv[key];
+      }
+    }
+
     // Initialize Codex SDK
     codex = new Codex();
 
@@ -342,11 +354,7 @@ export async function queryCodex(command, options = {}, ws) {
     if (!wasAborted) {
       console.error('[Codex] Error:', error);
 
-      // Check if Codex SDK is available for a clearer error message
-      const installed = await providerAuthService.isProviderInstalled('codex');
-      const errorContent = !installed
-        ? 'Codex CLI is not configured. Please set up authentication first.'
-        : error.message;
+      const errorContent = await providerAuthService.resolveStartupError('codex', error);
 
       sendMessage(ws, createNormalizedMessage({ kind: 'error', content: errorContent, sessionId: capturedSessionId || sessionId || null, provider: 'codex' }));
       if (!terminalFailure) {
@@ -361,6 +369,15 @@ export async function queryCodex(command, options = {}, ws) {
     }
 
   } finally {
+    // Restore original env vars that were overridden by custom model
+    for (const key of Object.keys(savedEnv)) {
+      if (savedEnv[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = savedEnv[key];
+      }
+    }
+
     // Update session status
     if (capturedSessionId) {
       const session = activeCodexSessions.get(capturedSessionId);

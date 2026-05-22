@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { authenticatedFetch } from '../../../utils/api';
 import { CLAUDE_MODELS, CODEX_MODELS, CURSOR_MODELS, GEMINI_MODELS } from '../../../../shared/modelConstants';
 import type { PendingPermissionRequest, PermissionMode } from '../types/types';
-import type { ProjectSession, LLMProvider } from '../../../types/app';
+import type { CustomModel, ProjectSession, LLMProvider } from '../../../types/app';
 
 const getPermissionModesForProvider = (provider: LLMProvider): PermissionMode[] => {
   if (provider === 'codex') {
@@ -36,6 +36,29 @@ export function useChatProviderState({ selectedSession }: UseChatProviderStateAr
   const [geminiModel, setGeminiModel] = useState<string>(() => {
     return localStorage.getItem('gemini-model') || GEMINI_MODELS.DEFAULT;
   });
+
+  const [customModels, setCustomModels] = useState<CustomModel[]>([]);
+  const [selectedCustomModelId, setSelectedCustomModelId] = useState<number | null>(() => {
+    const saved = localStorage.getItem('custom-model-id');
+    return saved ? parseInt(saved, 10) : null;
+  });
+
+  // Fetch custom models from server on mount
+  const fetchCustomModels = useCallback(async () => {
+    try {
+      const res = await authenticatedFetch('/api/settings/custom-models');
+      const data = await res.json();
+      if (data.customModels) {
+        setCustomModels(data.customModels);
+      }
+    } catch (err) {
+      console.error('Failed to load custom models:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCustomModels();
+  }, [fetchCustomModels]);
 
   const lastProviderRef = useRef(provider);
 
@@ -118,6 +141,11 @@ export function useChatProviderState({ selectedSession }: UseChatProviderStateAr
     setCodexModel,
     geminiModel,
     setGeminiModel,
+    customModels,
+    setCustomModels,
+    fetchCustomModels,
+    selectedCustomModelId,
+    setSelectedCustomModelId,
     permissionMode,
     setPermissionMode,
     pendingPermissionRequests,

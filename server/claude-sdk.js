@@ -298,12 +298,18 @@ function transformMessage(sdkMessage) {
  * @param {Object} resultMessage - SDK result message
  * @returns {Object|null} Token budget object or null
  */
-function extractTokenBudget(resultMessage) {
+/**
+ * Extracts per-turn context usage from SDK result messages.
+ * Uses per-request tokens (not cumulative) to track the current context
+ * window fill level. Compaction events naturally reduce the context window,
+ * so per-request totals give a better real-time picture than cumulative
+ * counts which only increase.
+ */
+function extractContextUsage(resultMessage) {
   if (resultMessage.type !== 'result' || !resultMessage.modelUsage) {
     return null;
   }
 
-  // Get the first model's usage data
   const modelKey = Object.keys(resultMessage.modelUsage)[0];
   const modelData = resultMessage.modelUsage[modelKey];
 
@@ -311,21 +317,17 @@ function extractTokenBudget(resultMessage) {
     return null;
   }
 
-  // Use cumulative tokens if available (tracks total for the session)
-  // Otherwise fall back to per-request tokens
-  const inputTokens = modelData.cumulativeInputTokens || modelData.inputTokens || 0;
-  const outputTokens = modelData.cumulativeOutputTokens || modelData.outputTokens || 0;
-  const cacheReadTokens = modelData.cumulativeCacheReadInputTokens || modelData.cacheReadInputTokens || 0;
-  const cacheCreationTokens = modelData.cumulativeCacheCreationInputTokens || modelData.cacheCreationInputTokens || 0;
+  // Use per-request token counts so the display reflects the current
+  // context window fill level rather than the all-time cumulative total.
+  // After auto-compaction the window drains and this naturally goes down.
+  const inputTokens = modelData.inputTokens || 0;
+  const outputTokens = modelData.outputTokens || 0;
+  const cacheReadTokens = modelData.cacheReadInputTokens || 0;
+  const cacheCreationTokens = modelData.cacheCreationInputTokens || 0;
 
-  // Total used = input + output + cache tokens
   const totalUsed = inputTokens + outputTokens + cacheReadTokens + cacheCreationTokens;
 
-  // Use configured context window budget from environment (default 160000)
-  // This is the user's budget limit, not the model's context window
   const contextWindow = parseInt(process.env.CONTEXT_WINDOW) || 160000;
-
-  // Token calc logged via token-budget WS event
 
   return {
     used: totalUsed,
@@ -689,9 +691,9 @@ async function queryClaudeSDK(command, options = {}, ws) {
         if (models.length > 0) {
           // Model info available in result message
         }
-        const tokenBudgetData = extractTokenBudget(message);
-        if (tokenBudgetData) {
-          ws.send(createNormalizedMessage({ kind: 'status', text: 'token_budget', tokenBudget: tokenBudgetData, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
+        const contextUsage = extractContextUsage(message);
+        if (contextUsage) {
+          ws.send(createNormalizedMessage({ kind: 'status', text: 'context_usage', contextUsage, sessionId: capturedSessionId || sessionId || null, provider: 'claude' }));
         }
       }
     }

@@ -112,7 +112,7 @@ export function useChatSessionState({
   const [totalMessages, setTotalMessages] = useState(0);
   const [canAbortSession, setCanAbortSession] = useState(false);
   const [isUserScrolledUp, setIsUserScrolledUp] = useState(false);
-  const [tokenBudget, setTokenBudget] = useState<Record<string, unknown> | null>(null);
+  const [contextUsage, setContextUsage] = useState<Record<string, unknown> | null>(null);
   const [visibleMessageCount, setVisibleMessageCount] = useState(INITIAL_VISIBLE_MESSAGES);
   const [claudeStatus, setClaudeStatus] = useState<{ text: string; tokens: number; can_interrupt: boolean } | null>(null);
   const [allMessagesLoaded, setAllMessagesLoaded] = useState(false);
@@ -183,7 +183,7 @@ export function useChatSessionState({
     setHasMoreMessages(false);
     setTotalMessages(0);
     
-    setTokenBudget(null);
+    setContextUsage(null);
     setVisibleMessageCount(INITIAL_VISIBLE_MESSAGES);
     setAllMessagesLoaded(false);
     allMessagesLoadedRef.current = false;
@@ -406,7 +406,7 @@ export function useChatSessionState({
       messagesOffsetRef.current = 0;
       setHasMoreMessages(false);
       setTotalMessages(0);
-      setTokenBudget(null);
+      setContextUsage(null);
       lastLoadedSessionKeyRef.current = null;
       return;
     }
@@ -442,7 +442,7 @@ export function useChatSessionState({
     if (loadAllFinishedTimerRef.current) clearTimeout(loadAllFinishedTimerRef.current);
 
     if (sessionChanged) {
-      setTokenBudget(null);
+      setContextUsage(null);
       setIsLoading(false);
     }
 
@@ -470,7 +470,7 @@ export function useChatSessionState({
       if (slot) {
         setHasMoreMessages(slot.hasMore);
         setTotalMessages(slot.total);
-        if (slot.tokenUsage) setTokenBudget(slot.tokenUsage as Record<string, unknown>);
+        if (slot.tokenUsage) setContextUsage(slot.tokenUsage as Record<string, unknown>);
       }
       setIsLoadingSessionMessages(false);
     }).catch(() => {
@@ -627,7 +627,7 @@ export function useChatSessionState({
   // Token usage fetch for Claude
   useEffect(() => {
     if (!selectedProject || !selectedSession?.id) {
-      setTokenBudget(null);
+      setContextUsage(null);
       return;
     }
     const sessionProvider = selectedSession.__provider || 'claude';
@@ -639,9 +639,9 @@ export function useChatSessionState({
         const url = `/api/projects/${selectedProject.projectId}/sessions/${selectedSession.id}/token-usage`;
         const response = await authenticatedFetch(url);
         if (response.ok) {
-          setTokenBudget(await response.json());
+          setContextUsage(await response.json());
         } else {
-          setTokenBudget(null);
+          setContextUsage(null);
         }
       } catch (error) {
         console.error('Failed to fetch initial token usage:', error);
@@ -790,8 +790,8 @@ export function useChatSessionState({
     setCanAbortSession,
     isUserScrolledUp,
     setIsUserScrolledUp,
-    tokenBudget,
-    setTokenBudget,
+    contextUsage,
+    setContextUsage,
     visibleMessageCount,
     visibleMessages,
     loadEarlierMessages,

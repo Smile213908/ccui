@@ -45,7 +45,7 @@ interface UseChatComposerStateArgs {
   selectedCustomModelId: number | null;
   isLoading: boolean;
   canAbortSession: boolean;
-  tokenBudget: Record<string, unknown> | null;
+  contextUsage: Record<string, unknown> | null;
   sendMessage: (message: unknown) => void;
   sendByCtrlEnter?: boolean;
   onSessionActive?: (sessionId?: string | null) => void;
@@ -115,7 +115,7 @@ export function useChatComposerState({
   selectedCustomModelId,
   isLoading,
   canAbortSession,
-  tokenBudget,
+  contextUsage,
   sendMessage,
   sendByCtrlEnter,
   onSessionActive,
@@ -288,7 +288,7 @@ export function useChatComposerState({
           sessionId: currentSessionId,
           provider,
           model: provider === 'cursor' ? cursorModel : provider === 'codex' ? codexModel : provider === 'gemini' ? geminiModel : claudeModel,
-          tokenUsage: tokenBudget,
+          tokenUsage: contextUsage,
         };
 
         const response = await authenticatedFetch('/api/commands/execute', {
@@ -345,7 +345,7 @@ export function useChatComposerState({
       provider,
       selectedProject,
       addMessage,
-      tokenBudget,
+      contextUsage,
     ],
   );
 

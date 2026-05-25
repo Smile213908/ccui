@@ -57,7 +57,7 @@ interface UseChatRealtimeHandlersArgs {
   setIsLoading: (loading: boolean) => void;
   setCanAbortSession: (canAbort: boolean) => void;
   setClaudeStatus: (status: { text: string; tokens: number; can_interrupt: boolean } | null) => void;
-  setTokenBudget: (budget: Record<string, unknown> | null) => void;
+  setContextUsage: (usage: Record<string, unknown> | null) => void;
   setPendingPermissionRequests: Dispatch<SetStateAction<PendingPermissionRequest[]>>;
   pendingViewSessionRef: MutableRefObject<PendingViewSession | null>;
   streamTimerRef: MutableRefObject<number | null>;
@@ -83,7 +83,7 @@ export function useChatRealtimeHandlers({
   setIsLoading,
   setCanAbortSession,
   setClaudeStatus,
-  setTokenBudget,
+  setContextUsage,
   setPendingPermissionRequests,
   pendingViewSessionRef,
   streamTimerRef,
@@ -365,8 +365,8 @@ export function useChatRealtimeHandlers({
       }
 
       case 'status': {
-        if (msg.text === 'token_budget' && msg.tokenBudget) {
-          setTokenBudget(msg.tokenBudget as Record<string, unknown>);
+        if (msg.text === 'context_usage' && msg.contextUsage) {
+          setContextUsage(msg.contextUsage as Record<string, unknown>);
         } else if (msg.text) {
           setClaudeStatus({
             text: msg.text,
@@ -393,7 +393,7 @@ export function useChatRealtimeHandlers({
     setIsLoading,
     setCanAbortSession,
     setClaudeStatus,
-    setTokenBudget,
+    setContextUsage,
     setPendingPermissionRequests,
     pendingViewSessionRef,
     streamTimerRef,

@@ -102,8 +102,8 @@ function ChatInterface({
     setCanAbortSession,
     isUserScrolledUp,
     setIsUserScrolledUp,
-    tokenBudget,
-    setTokenBudget,
+    contextUsage,
+    setContextUsage,
     visibleMessageCount,
     visibleMessages,
     loadEarlierMessages,
@@ -190,7 +190,7 @@ function ChatInterface({
     selectedCustomModelId,
     isLoading,
     canAbortSession,
-    tokenBudget,
+    contextUsage,
     sendMessage,
     sendByCtrlEnter,
     onSessionActive,
@@ -234,7 +234,7 @@ function ChatInterface({
     setIsLoading,
     setCanAbortSession,
     setClaudeStatus,
-    setTokenBudget,
+    setContextUsage,
     setPendingPermissionRequests,
     pendingViewSessionRef,
     streamTimerRef,
@@ -366,7 +366,7 @@ function ChatInterface({
           onModeSwitch={cyclePermissionMode}
           thinkingMode={thinkingMode}
           setThinkingMode={setThinkingMode}
-          tokenBudget={tokenBudget}
+          contextUsage={contextUsage}
           slashCommandsCount={slashCommandsCount}
           onToggleCommandMenu={handleToggleCommandMenu}
           hasInput={Boolean(input.trim())}
